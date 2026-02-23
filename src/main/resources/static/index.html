@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telangana Kitchen | POS Terminal</title>
+    <style>
+        :root {
+            --primary: #5d4037; 
+            --accent: #d35400;  
+            --veg-green: #27ae60;
+            --telangana-gold: #f1c40f;
+            --sidebar-width: 220px;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #fdfdfd;
+            color: #333;
+            padding-bottom: 100px;
+            scroll-behavior: smooth;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            position: fixed;
+            left: 15px;
+            top: 15px;
+            width: var(--sidebar-width);
+            background: var(--primary);
+            border-radius: 12px;
+            padding: 20px 0;
+            box-shadow: 4px 4px 12px rgba(0,0,0,0.2);
+            z-index: 1001;
+        }
+
+        .sidebar-header { color: var(--telangana-gold); text-align: center; font-weight: bold; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 10px; }
+        .sidebar a { display: block; color: white; text-decoration: none; padding: 12px 20px; font-size: 0.85rem; text-transform: uppercase; transition: 0.3s; }
+        .sidebar a:hover { background: rgba(255,255,255,0.1); color: var(--telangana-gold); }
+
+        header { text-align: center; padding: 30px; background: white; border-bottom: 4px solid var(--telangana-gold); margin-left: calc(var(--sidebar-width) + 40px); }
+        .container { max-width: 1000px; margin-left: calc(var(--sidebar-width) + 60px); padding: 20px; }
+
+        .section-title { background: var(--primary); color: var(--telangana-gold); padding: 12px 30px; border-radius: 8px; font-weight: bold; text-transform: uppercase; margin: 40px 0 20px 0; text-align: center; }
+        .veg-section-title { background: var(--veg-green); color: white; padding: 12px 30px; border-radius: 8px; font-weight: bold; text-transform: uppercase; margin: 40px 0 20px 0; text-align: center; }
+
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; margin-bottom: 30px; }
+
+        .item-card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); border: 1px solid #eee; text-align: center; transition: 0.3s; }
+        .item-card:hover { transform: translateY(-5px); border-color: var(--telangana-gold); }
+
+        .item-img { width: 100%; height: 140px; object-fit: cover; border-radius: 8px; margin-bottom: 12px; background: #eee; }
+        .price { color: var(--accent); font-weight: bold; font-size: 1.1rem; margin-bottom: 10px; }
+
+        .controls { display: flex; align-items: center; justify-content: center; gap: 15px; background: #f9f9f9; padding: 5px; border-radius: 8px; }
+        .btn { background: var(--telangana-gold); border: none; width: 32px; height: 32px; cursor: pointer; border-radius: 4px; font-weight: bold; font-size: 1.2rem; }
+
+        /* Footer */
+        .slim-footer { position: fixed; bottom: 0; width: 100%; background: var(--primary); color: white; display: flex; justify-content: center; align-items: center; gap: 30px; height: 80px; z-index: 1000; border-top: 4px solid var(--telangana-gold); box-shadow: 0 -5px 15px rgba(0,0,0,0.3); }
+        .amount { color: var(--telangana-gold); font-size: 2rem; font-weight: bold; }
+
+        /* Overlays */
+        #cart-overlay, #report-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; overflow-y: auto; padding: 40px 20px; box-sizing: border-box; align-items: center; justify-content: center;}
+        .cart-container { position: relative; width: 100%; max-width: 500px; margin: 0 auto; border: 2px solid #eee; padding: 30px; border-radius: 15px; background: #fff; }
+        
+        .receipt-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed #ccc; }
+        .complete-btn { background: var(--veg-green); color: white; padding: 15px 30px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1rem; }
+        
+        #success-tick {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: white;
+            border-radius: 15px;
+            z-index: 10;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .tick-circle {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            background: var(--veg-green);
+            color: white;
+            font-size: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            animation: pop 0.4s ease-out;
+        }
+
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 3000;
+            left: 50%;
+            bottom: 100px;
+            transform: translateX(-50%);
+        }
+        #toast.show { visibility: visible; animation: fadein 0.5s, fadeout 0.5s 2.5s; }
+
+        @keyframes pop { 0% { transform: scale(0); } 80% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        @keyframes fadein { from {bottom: 0; opacity: 0;} to {bottom: 100px; opacity: 1;} }
+        @keyframes fadeout { from {bottom: 100px; opacity: 1;} to {bottom: 0; opacity: 0;} }
+        
+        @media print {
+            .no-print { display: none !important; }
+            body { padding: 0; background: white; }
+            .cart-container { border: none; box-shadow: none; width: 100%; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast">Message</div>
+
+    <nav class="sidebar">
+        <div class="sidebar-header">TELANGANA KITCHEN</div>
+        <a href="#tiffin-menu">Morning Tiffins</a>
+        <a href="#special-menu">TS Combinations</a>
+        <a href="#biryani-menu">Non-Veg Biryani</a>
+        <a href="#curry-menu">Non-Veg Curries</a>
+        <a href="#veg-menu">Veg Station</a>
+        <a href="#bread-menu">Indian Breads</a>
+        <a href="#dessert-menu">Desserts & Tea</a>
+    </nav>
+
+    <header>
+        <h1>TELANGANA KITCHEN</h1>
+        <p>Tradition in Every Bite | POS System</p>
+    </header>
+
+    <div class="container">
+        <div id="tiffin-section"><div class="section-title">Morning Tiffins</div><div id="tiffin-menu" class="menu-grid"></div></div>
+        <div id="special-section"><div class="section-title">TS Special Combinations</div><div id="special-menu" class="menu-grid"></div></div>
+        <div id="biryani-section"><div class="section-title">Non-Veg Biryanis</div><div id="biryani-menu" class="menu-grid"></div></div>
+        <div id="curry-section"><div class="section-title">Non-Veg Curries</div><div id="curry-menu" class="menu-grid"></div></div>
+        <div id="veg-section"><div class="veg-section-title">Pure Veg Station</div><div id="veg-menu" class="menu-grid"></div></div>
+        <div id="bread-section"><div class="section-title">Indian Breads</div><div id="bread-menu" class="menu-grid"></div></div>
+        <div id="dessert-section"><div class="section-title">Desserts & Beverages</div><div id="dessert-menu" class="menu-grid"></div></div>
+    </div>
+
+    <div id="report-overlay">
+        <div class="cart-container" style="max-width: 400px; text-align: center;">
+            <h2 style="color: var(--primary); margin-bottom: 5px;">DAILY SALES REPORT</h2>
+            <p style="color: #666; font-size: 0.9rem;">Today's Live Statistics</p>
+            <hr>
+            <div style="padding: 30px 0;">
+                <p style="text-transform: uppercase; color: #888; font-weight: bold; margin-bottom: 5px;">Total Revenue</p>
+                <h1 id="modal-today-sales" style="font-size: 3.5rem; color: var(--veg-green); margin: 0;">₹0.00</h1>
+            </div>
+            <button onclick="updateDailyReport()" style="background: #f0f0f0; border: none; padding: 10px; border-radius: 5px; cursor: pointer; margin-bottom: 20px;">🔄 Refresh Data</button>
+            <button onclick="toggleReport()" class="complete-btn" style="width: 100%; background: var(--primary);">CLOSE REPORT</button>
+        </div>
+    </div>
+
+    <div id="cart-overlay">
+        <div class="cart-container" id="printable-receipt">
+            <div id="success-tick">
+                <div class="tick-circle">✓</div>
+                <h2 style="color: var(--veg-green);">ORDER COMPLETED</h2>
+                <p>Transaction Successful</p>
+            </div>
+
+            <h2 style="text-align: center; margin-bottom: 5px;">TELANGANA KITCHEN</h2>
+            <p style="text-align: center; font-size: 0.8rem; margin-top: 0;">Order Summary</p>
+            
+            <div style="margin:15px 0; text-align:center;" class="no-print">
+                <label style="font-weight:bold;">Table:</label>
+                <select id="table-number" style="padding:8px 15px; border-radius:5px; margin-left:10px;">
+                    <option value="">--Select--</option>
+                    <option value="1">Table 1</option>
+                    <option value="2">Table 2</option>
+                    <option value="3">Table 3</option>
+                    <option value="4">Table 4</option>
+                </select>
+            </div>
+
+            <hr>
+            <div id="full-cart-items"></div>
+            
+            <div style="margin-top: 20px; padding-top: 10px; display: flex; justify-content: space-between; font-size: 1.4rem; font-weight: bold; color: var(--primary);">
+                <span>GRAND TOTAL</span>
+                <span id="overlay-total">₹0</span>
+            </div>
+
+            <div id="cart-flow-buttons" style="margin-top:30px;" class="no-print">
+                <div id="step-1-actions">
+                    <button onclick="moveToConfirm()" class="complete-btn" style="width: 100%; background: var(--primary);">PLACE ORDER</button>
+                </div>
+                <div id="step-2-actions" style="display: none; gap: 10px;">
+                    <button onclick="completeOrder()" class="complete-btn" style="flex: 2;">COMPLETE ORDER</button>
+                    <button onclick="printBill()" style="flex: 1; background: #666; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer;">PRINT BILL</button>
+                </div>
+            </div>
+
+            <button onclick="toggleCart()" class="no-print" style="width: 100%; margin-top: 10px; border: none; background: transparent; color: #888; cursor: pointer;">Close / Cancel</button>
+        </div>
+    </div>
+
+    <div class="slim-footer no-print">
+        <div style="display: flex; align-items: center; gap: 20px;">
+            <div style="background: var(--accent); color: white; padding: 10px 20px; border-radius: 50px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px;" onclick="toggleReport()">
+                📊 <span>REPORT</span>
+            </div>
+
+            <div style="background: var(--telangana-gold); color: var(--primary); padding: 10px 20px; border-radius: 50px; font-weight: bold; cursor: pointer;" onclick="toggleCart()">
+                🛒 <span id="cart-count">0</span> ITEMS
+            </div>
+            
+            <div style="font-size: 1.5rem; font-weight: bold;">TOTAL: <span class="amount" id="grand-total">₹0</span></div>
+        </div>
+        <button class="complete-btn" onclick="toggleCart()">VIEW BILL & COMPLETE</button>
+    </div>
+
+<script>
+let cart = {};
+let menuItems = [];
+let isCartOpen = false;
+let isReportOpen = false;
+
+const sections = {
+    'tiffin': 'tiffin-menu', 'special': 'special-menu', 'biryani': 'biryani-menu',
+    'curry': 'curry-menu', 'veg': 'veg-menu', 'bread': 'bread-menu',
+    'dessert': 'dessert-menu', 'beverage': 'dessert-menu'
+};
+
+function showToast(text) {
+    const x = document.getElementById("toast");
+    x.innerText = text;
+    x.className = "show";
+    setTimeout(() => { x.className = x.className.replace("show", ""); }, 3000);
+}
+
+async function loadMenu() {
+    try {
+        const response = await fetch('http://localhost:8080/api/menu');
+        menuItems = await response.json();
+        render();
+    } catch (err) { console.error("Backend unreachable", err); }
+}
+
+function render() {
+    Object.values(sections).forEach(id => {
+        const el = document.getElementById(id);
+        if(el) el.innerHTML = '';
+    });
+
+    menuItems.forEach(item => {
+        const gridId = sections[item.category.toLowerCase()];
+        const container = document.getElementById(gridId);
+        if(container) {
+            const card = document.createElement('div');
+            card.className = 'item-card';
+            card.innerHTML = `
+                <img src="${item.imageUrl || '/images/placeholder.jpg'}" class="item-img" onerror="this.src='https://via.placeholder.com/200?text=Food'">
+                <h3>${item.name}</h3>
+                <div class="price">₹${item.price}</div>
+                <div class="controls">
+                    <button class="btn" onclick="updateQty(${item.id}, -1)">−</button>
+                    <span id="qty-${item.id}" style="font-weight:bold;">0</span>
+                    <button class="btn" onclick="updateQty(${item.id}, 1)">+</button>
+                </div>`;
+            container.appendChild(card);
+        }
+    });
+}
+
+function updateQty(id, change) {
+    cart[id] = (cart[id] || 0) + change;
+    if (cart[id] <= 0) delete cart[id];
+    updateUI();
+    if(isCartOpen) updateCartOverlay(); 
+}
+
+function updateUI() {
+    let total = 0; let count = 0;
+    menuItems.forEach(item => {
+        const q = cart[item.id] || 0;
+        const el = document.getElementById(`qty-${item.id}`);
+        if(el) el.innerText = q;
+        total += (q * item.price);
+        count += q;
+    });
+    document.getElementById('grand-total').innerText = `₹${total}`;
+    document.getElementById('cart-count').innerText = count;
+    document.getElementById('overlay-total').innerText = `₹${total}`;
+}
+
+function toggleCart() {
+    isCartOpen = !isCartOpen;
+    const overlay = document.getElementById('cart-overlay');
+    overlay.style.display = isCartOpen ? 'flex' : 'none';
+    if(isCartOpen) {
+        document.getElementById('success-tick').style.display = 'none';
+        document.getElementById('step-1-actions').style.display = 'block';
+        document.getElementById('step-2-actions').style.display = 'none';
+        updateCartOverlay();
+    }
+}
+
+function toggleReport() {
+    isReportOpen = !isReportOpen;
+    const overlay = document.getElementById('report-overlay');
+    overlay.style.display = isReportOpen ? 'flex' : 'none';
+    if(isReportOpen) updateDailyReport();
+}
+
+async function updateDailyReport() {
+    try {
+        const response = await fetch('http://localhost:8080/api/reports/today-sales');
+        const data = await response.json();
+        const amount = data.amount !== null ? data.amount : 0;
+        document.getElementById('modal-today-sales').innerText = `₹${amount.toFixed(2)}`;
+    } catch (err) { console.error("Report fetch failed", err); }
+}
+
+function updateCartOverlay() {
+    const list = document.getElementById('full-cart-items');
+    list.innerHTML = '';
+    let hasItems = false;
+    menuItems.forEach(item => {
+        const q = cart[item.id] || 0;
+        if(q > 0) {
+            hasItems = true;
+            const row = document.createElement('div');
+            row.className = 'receipt-item';
+            row.innerHTML = `
+                <div style="text-align:left"><strong>${item.name}</strong><br><small>₹${item.price} each</small></div>
+                <div class="controls" style="background:white; border:1px solid #ddd">
+                    <button class="btn" style="width:25px; height:25px" onclick="updateQty(${item.id}, -1)">−</button>
+                    <span style="min-width:20px">${q}</span>
+                    <button class="btn" style="width:25px; height:25px" onclick="updateQty(${item.id}, 1)">+</button>
+                </div>
+                <span style="font-weight:bold">₹${q * item.price}</span>`;
+            list.appendChild(row);
+        }
+    });
+    if(!hasItems) list.innerHTML = '<p style="text-align:center">Cart is Empty</p>';
+}
+
+function moveToConfirm() {
+    const table = document.getElementById('table-number').value;
+    const total = parseInt(document.getElementById('grand-total').innerText.replace('₹', ''));
+    if (!table) return showToast("Select a table first!");
+    if (total === 0) return showToast("Cart is empty!");
+    document.getElementById('step-1-actions').style.display = 'none';
+    document.getElementById('step-2-actions').style.display = 'flex';
+}
+
+async function completeOrder() {
+    const tableNumber = document.getElementById('table-number').value;
+    const totalAmount = parseFloat(document.getElementById('grand-total').innerText.replace('₹', ''));
+    try {
+        const response = await fetch('http://localhost:8080/api/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                tableNumber: parseInt(tableNumber),
+                totalAmount: totalAmount 
+            })
+        });
+        if(response.ok) {
+            const success = document.getElementById('success-tick');
+            success.style.display = 'flex';
+            setTimeout(() => {
+                success.style.display = 'none';
+                cart = {};
+                updateUI();
+                toggleCart();
+                showToast("Order Completed!");
+                updateDailyReport();
+            }, 2000);
+        } else { showToast("Server Error: Check Database."); }
+    } catch(err) { showToast("Error: Backend offline."); }
+}
+
+function printBill() {
+    const table = document.getElementById('table-number').value;
+    if(!table) return showToast("Select a table before printing.");
+    window.print();
+}
+
+loadMenu();
+</script>
+</body>
+</html>
